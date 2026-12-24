@@ -2,7 +2,7 @@
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>신나라 세븐포커</title>
-<meta name="claude:search" content="Real-time four-player Korean seven poker (세븐포커, seven-card stud) for phones. Create a room, share a six-letter code, and play with virtual chips; empty seats are filled by computer players. Drawn as a card game on an olive army blanket over a yellow floor.">
+<meta name="claude:search" content="Real-time four-player Korean seven poker (세븐포커, seven-card stud) for phones. Create a room, share a four-digit code, and play with virtual chips; empty seats are filled by computer players. Drawn as a card game on an olive army blanket over a yellow floor.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
 <style>
 /* 노란 장판 + 국방색 담요 + 빨간 포인트 */
@@ -36,11 +36,12 @@ button:active:not(:disabled){transform:translateY(2px)}
 .hero p{margin:6px 0 0}
 .fan{display:flex;justify-content:center;height:140px;margin:4px 0 14px;--w:clamp(60px,18.5vw,80px)}
 .fan .card{margin:0 calc(var(--w)*-.25);transform-origin:50% 180%}
-.avs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:8px 0 14px}
-.avs button{padding:0;min-height:44px;aspect-ratio:1;background:#0000;border-radius:50%;overflow:hidden;box-shadow:0 0 0 2px #0003}
-.avs button[aria-pressed=true]{box-shadow:0 0 0 4px var(--red)}
+#chT{font-size:24px;text-align:center;margin:26px 0 0}
+.avs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin:14px 0 18px}
+.avs button{padding:0;min-height:0;background:#0000;border-radius:14px;font-size:14px;line-height:1.3;white-space:nowrap}
+.avs span{display:block;aspect-ratio:1;border-radius:50%;overflow:hidden;margin:0 1px 7px;box-shadow:0 0 0 2px #0003}
+.avs button[aria-pressed=true]{color:#a51f12}.avs button[aria-pressed=true] span{box-shadow:0 0 0 4px var(--red)}
 .avs img,.face img{display:block;object-fit:cover;width:100%;height:100%}
-#home label{display:block;font-weight:700;margin-top:18px}
 input{width:100%;height:50px;border:0;border-radius:12px;padding:0 14px;background:var(--cream);font-size:17px}
 .col{display:grid;gap:10px}.row{display:flex;gap:8px}.row>*{flex:1}
 #home .col button{min-height:54px;font-size:18px}
@@ -50,12 +51,12 @@ input{width:100%;height:50px;border:0;border-radius:12px;padding:0 14px;backgrou
 <main id="home">
  <div class="wool hero"><div class="fan" id="fan"></div><h1>신나라 세븐포커</h1><p>담요 깔고 네 명이 실시간으로 한 판</p></div>
  <p id="err" role="alert" hidden></p>
- <label for="nm">이름</label><input id="nm" maxlength="8" autocomplete="off" placeholder="8자까지">
- <div class="avs" id="avs" role="group" aria-label="얼굴 고르기"></div>
+ <h2 id="chT">자신의 캐릭터를 고르세요</h2>
+ <div class="avs" id="avs" role="group" aria-labelledby="chT"></div>
  <div class="col">
   <button id="resume" hidden>하던 방 이어서 열기</button>
   <button id="mk" class="red">방 만들기</button>
-  <div class="row"><input id="cd" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="방 코드 6자리" aria-label="방 코드"><button id="jn">입장</button></div>
+  <div class="row"><input id="cd" maxlength="4" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="방 코드 4자리" aria-label="방 코드"><button id="jn">입장</button></div>
   <button id="solo">혼자 연습하기 (컴퓨터 3명)</button>
  </div>
  <p class="note">재미로만 쓰는 가상 칩입니다. 돈으로 바꿀 수 없습니다.</p>
@@ -391,7 +392,6 @@ async function openNet(code,inbox,onMsg){
 
 /* ---------- 방장 ---------- */
 let G=null,net=null,V=null,myPid='',mode='',loop=0,lastTick=0,lastBeat=0,botAt=0,botTn=-1,seenAt={},pend=null,lastView=0;
-const clean=(n,f)=>(String(n??'').replace(/[\u0000-\u001f\u200b-\u200f\u2028-\u202e]/g,'').trim().slice(0,8)||f);
 function push(){
   const now=Date.now();if(!G)return;
   if(mode==='host')store.set('host',{G,pid:myPid,t:now});
@@ -401,14 +401,20 @@ function hostMsg(m){
   if(!m||typeof m!=='object'||typeof m.p!=='string'||!/^[0-9a-f]{24}$/.test(m.p)||!G)return;
   const now=Date.now();let i=G.seats.findIndex(s=>s&&s.id===m.p);
   if(m.t==='join'){
+    // 캐릭터 하나에 한 사람. 끊겼던 자리면 그대로 이어받고, 컴퓨터가 쓰던 캐릭터면 서로 바꾼다
+    let a=Math.abs(m.a|0)%6;const same=G.seats.findIndex(s=>s&&s.av===a),who=G.seats[same],human=who&&who.id&&!who.bot;
     if(i<0){
-      i=G.phase==='lobby'?G.seats.findIndex(s=>!s):G.seats.findIndex(s=>s.bot&&!s.id&&!s.out);
-      if(i<0&&G.phase!=='lobby')i=G.seats.findIndex(s=>s.bot&&!s.id);
-      if(i<0&&G.phase!=='lobby')i=G.seats.findIndex(s=>s.bot);
+      if(human&&(who.on||who.id===myPid))return net.send(m.p,{t:'taken'});
+      if(who&&who.id&&who.id!==myPid)i=same;
+      else if(G.phase==='lobby')i=G.seats.findIndex(s=>!s);
+      else if(who&&!who.out)i=same;
+      else{i=G.seats.findIndex(s=>s.bot&&!s.id&&!s.out);if(i<0)i=G.seats.findIndex(s=>s.bot&&!s.id);if(i<0)i=G.seats.findIndex(s=>s.bot)}
       if(i<0)return net.send(m.p,{t:'full'});
-      G.seats[i]??=seat({});Object.assign(G.seats[i],{id:m.p});
+      G.seats[i]??=seat({av:-1});G.seats[i].id=m.p;
     }
-    Object.assign(G.seats[i],{name:clean(m.n,'손님'),av:Math.abs(m.a|0)%6,bot:false,on:true});seenAt[m.p]=now;return push();
+    const mine=G.seats[i];
+    if(who&&same!==i){if(human)a=mine.av;else{who.av=mine.av;who.name=BOT[who.av]}}
+    Object.assign(mine,{name:BOT[a],av:a,bot:false,on:true});seenAt[m.p]=now;return push();
   }
   if(i<0)return;const s=G.seats[i];
   if(m.t==='bye'){if(G.phase==='lobby')G.seats[i]=null;else{s.bot=true;s.id='';s.on=true}return push()}
@@ -441,10 +447,11 @@ function guestTick(){
 let vs=0;
 function guestMsg(m){
   if(m?.t==='full'){quit();return fail('방이 꽉 찼습니다.')}
+  if(m?.t==='taken'){quit();return fail('다른 친구가 이미 고른 캐릭터입니다. 다른 캐릭터를 고르고 입장을 누르세요.')}
   if(m?.t==='end'){quit();return fail('방장이 방을 닫았습니다.')}
   if(m?.t==='v'&&m.s>vs&&m.v?.seats){vs=m.s;lastView=Date.now();recv(m.v)}
 }
-const me=()=>({t:'join',n:$('nm').value,a:av});
+const me=()=>({t:'join',a:av});
 
 /* ---------- 화면 ---------- */
 const show=id=>{for(const x of['home','room','game'])$(x).hidden=x!==id};
@@ -528,25 +535,26 @@ function drawLobby(){
   const h=mode==='host',n=V.seats.filter(Boolean).length;$('go').hidden=!h;$('wait').hidden=h;$('go').textContent=n===4?'네 명 모두 왔어요, 시작!':n===1?'컴퓨터 3명과 시작하기':`${n}명과 컴퓨터 ${4-n}명으로 시작하기`;
 }
 /* ---------- 들어가고 나가기 ---------- */
-let av=store.get('av')??rnd(6);$('nm').value=store.get('nm')||'';
-$('avs').innerHTML=FA.map((_,i)=>`<button aria-label="얼굴 ${i+1}" aria-pressed="${i===av}">${face(i)}</button>`).join('');
-[...$('avs').children].forEach((b,i)=>b.onclick=()=>{av=i;store.set('av',i);[...$('avs').children].forEach((x,j)=>x.setAttribute('aria-pressed',i===j))});
-$('nm').oninput=()=>store.set('nm',$('nm').value);
+let av=BOT[store.get('av')]?store.get('av'):-1;
+const chosen=()=>{if(av>=0)return true;fail('먼저 자신의 캐릭터를 고르세요.');return false};
+$('avs').innerHTML=FA.map((_,i)=>`<button aria-pressed="${i===av}"><span>${face(i)}</span>${BOT[i]}</button>`).join('');
+[...$('avs').children].forEach((b,i)=>b.onclick=()=>{av=i;store.set('av',i);fail('');[...$('avs').children].forEach((x,j)=>x.setAttribute('aria-pressed',i===j))});
 const busy=b=>{for(const x of['mk','jn','solo','resume'])$(x).disabled=b;$('mk').textContent=b?'연결하는 중...':'방 만들기'};
 const reset=()=>{clearInterval(loop);V=old=pend=null;vs=lastBeat=lastTick=0;seenAt={};botTn=-1;aKey=''};
 const why=e=>e.message==='noroom'?'이 화면에서는 온라인 연결을 쓸 수 없습니다. 혼자 연습하기는 됩니다.':'연결하지 못했습니다. 인터넷을 확인하고 다시 눌러 주세요.';
 async function host(saved){
+  if(!saved&&!chosen())return;
   fail('');busy(true);reset();
   try{
-    const AB='ABCDEFGHJKMNPQRSTUVWXYZ23456789',code=saved?saved.G.code:Array.from({length:6},()=>AB[rnd(AB.length)]).join('');
+    const code=saved?saved.G.code:String(1000+rnd(9000));
     net=await openNet(code,'h',hostMsg);mode='host';
     if(saved){G=saved.G;myPid=saved.pid;G.at+=Date.now()-saved.t}
-    else{G=newGame(code);G.hostSeat=0;myPid=uid();G.seats[0]=seat({id:myPid,name:clean($('nm').value,'방장'),av})}
+    else{G=newGame(code);G.hostSeat=0;myPid=uid();G.seats[0]=seat({id:myPid,name:BOT[av],av})}
     loop=setInterval(tick,250);push();
   }catch(e){fail(why(e))}busy(false);
 }
 async function join(code){
-  code=code.toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==6)return fail('방 코드 6자리를 입력하세요.');
+  code=code.replace(/\D/g,'');if(code.length!==4)return fail('방 코드 숫자 4자리를 입력하세요.');if(!chosen())return;
   fail('');busy(true);reset();
   try{
     const p=store.get('pid');myPid=p&&p.code===code?p.pid:uid();store.set('pid',{code,pid:myPid});
@@ -555,7 +563,7 @@ async function join(code){
     for(let i=0;i<70&&net===n&&!V;i++)await new Promise(r=>setTimeout(r,200));
   }catch(e){fail(why(e))}busy(false);
 }
-function solo(){fail('');reset();mode='solo';net=null;myPid=uid();G=newGame('');G.hostSeat=0;G.seats[0]=seat({id:myPid,name:clean($('nm').value,'나'),av});startHand(G,Date.now());loop=setInterval(tick,250);push()}
+function solo(){if(!chosen())return;fail('');reset();mode='solo';net=null;myPid=uid();G=newGame('');G.hostSeat=0;G.seats[0]=seat({id:myPid,name:BOT[av],av});startHand(G,Date.now());loop=setInterval(tick,250);push()}
 function quit(){
   if($('rule').open)$('rule').close();
   if(mode==='guest')send({t:'bye'});
@@ -577,8 +585,8 @@ $('share').onclick=async()=>{
   try{if(!inC&&navigator.share)return await navigator.share({title:'신나라 세븐포커',text,url})}catch(e){if(e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(inC?text:text+'\n'+url);$('shareMsg').textContent=inC?'초대 문구를 복사했습니다. 이 페이지 링크와 함께 보내세요.':'초대 링크를 복사했습니다. 카톡에 붙여 넣으세요.'}catch{$('shareMsg').textContent='친구에게 코드 '+V.code+'를 알려 주세요.'}
 };
-const sv=store.get('host');if(sv?.G&&Date.now()-sv.t<36e5){$('resume').hidden=false;$('resume').onclick=()=>host(sv)}
-const hc=location.hash.slice(1);if(/^[A-Za-z0-9]{6}$/.test(hc)){if(sv?.G?.code===hc.toUpperCase())$('resume').focus();else{$('cd').value=hc.toUpperCase();fail('방 '+hc.toUpperCase()+'에 초대받았습니다. 이름을 쓰고 입장을 누르세요.')}}
+const sv=store.get('host');if(sv?.G&&/^\d{4}$/.test(sv.G.code)&&Date.now()-sv.t<36e5){$('resume').hidden=false;$('resume').onclick=()=>host(sv)}
+const hc=location.hash.slice(1);if(/^\d{4}$/.test(hc)){if(sv?.G?.code===hc)$('resume').focus();else{$('cd').value=hc;fail('방 '+hc+'에 초대받았습니다. 자신의 캐릭터를 고르고 입장을 누르세요.')}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&mode==='guest'){lastBeat=0;lastView=Date.now()}});
 }
 </script>
