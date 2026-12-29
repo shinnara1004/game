@@ -3,6 +3,14 @@
 <head>
 <meta charset="utf-8">
 <title>집으로</title>
+<script>/* 발열 줄이기: 초당 화면 수 제한, 오래 하면 선명도 조금씩 낮춤, 절전 선택 */
+window.PACE=(()=>{let last=0,used=0,eco=0;const touch=matchMedia('(pointer:coarse)').matches;try{eco=localStorage.getItem('shinnara-eco')==='1'?1:0}catch{}
+const paint=()=>{const b=document.getElementById('eco');if(!b)return;if(b.type==='checkbox')b.checked=!!eco;else{b.setAttribute('aria-pressed',!!eco);if(b.dataset.t)b.textContent='절전  '+(eco?'켬':'끔')}};
+addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('eco');if(!b)return;paint();b.addEventListener(b.type==='checkbox'?'change':'click',()=>{eco=b.type==='checkbox'?+b.checked:1-eco;try{localStorage.setItem('shinnara-eco',eco)}catch{}paint();dispatchEvent(new Event('resize'))})});
+return{touch,get eco(){return eco},get young(){return used<45000},
+go(t,f){if(eco&&f>30)f=30;const d=t-last;if(d>=0&&d<1000/f-3)return false;last=t;this.k=f>30?1:2;if(f>5)used+=Math.min(Math.max(d,0),100);return true},k:1,
+get top(){return touch?Math.max(.76,1-.03*Math.max(0,Math.floor(used/60000)-1)):1},
+px(p){return touch?eco?Math.min(p,1.25):Math.max(1,p*.85):p}}})();</script>
 <meta name="description" content="좀비 FPS 게임">
 <meta property="og:type" content="website">
 <meta property="og:title" content="집으로">
@@ -76,7 +84,7 @@ h1,h2,.d{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;
 @media(max-height:460px){#title h1{font-size:62px}#title p{font-size:15px;margin-top:6px}}
 </style>
 <section class="scr" id="title"><div><h1>집으로</h1><p>예비역 11사 장경복중사는 좀비떼를 뚫고 하음이와 미내가 기다리는 집으로 가야한다.</p></div>
-<div><div class="row"><button class="go" id="start" disabled>불러오는 중</button><button class="lnk" id="snd">소리 켜짐</button><span id="best"></span></div><p class="key" id="keys"></p></div></section>
+<div><div class="row"><button class="go" id="start" disabled>불러오는 중</button><button class="lnk" id="snd">소리 켜짐</button><button class="lnk" id="eco" data-t="1">절전 끔</button><span id="best"></span></div><p class="key" id="keys"></p></div></section>
 <section class="scr mid" id="over" hidden></section><div id="fade"></div>
 <script>const IMU={},IMW={},IMP=n=>IMU[n]?Promise.resolve(IMU[n]):new Promise(r=>(IMW[n]=IMW[n]||[]).push(r)),IM=(n,s)=>{const t=atob(s),l=t.length,a=new Uint8Array(l);for(let i=0;i<l;i++)a[i]=t.charCodeAt(i);IMU[n]=URL.createObjectURL(new Blob([a],{type:'image/webp'}));(IMW[n]||[]).forEach(f=>f(IMU[n]));delete IMW[n];},LP=p=>{document.getElementById('start').textContent='불러오는 중 '+p+'%';};</script>
 <script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
@@ -522,7 +530,7 @@ function initPost(){G.qs=new THREE.Scene();G.qm=new THREE.Mesh(new THREE.PlaneGe
   c=mix(c,vec3(L(c)*.9+.10,0.,0.),hu*smoothstep(.05,.42,r2)*.8);
   c=pow(clamp(c,0.,1.),vec3(1./2.2));c*=1.-(.42+.35*ads)*smoothstep(.12,.62,r2*1.25);
   float g=fract(sin(dot(gl_FragCoord.xy+T*61.,vec2(12.9898,78.233)))*43758.5)-.5;c+=g*.028*(1.-.6*l);gl_FragColor=vec4(c,1.);}`,{t:t(),b:t(),r:t(),px:v2(),T:{value:0},ex:{value:1.95},ray:{value:0},hu:{value:0},lo:{value:0},ads:{value:0}});}
-function resize(){const w=innerWidth,h=innerHeight,q=G.q,pr=Math.min(devicePixelRatio||1,[1.75,1.4,1.1,.85,.65][q]);G.r.setPixelRatio(pr);G.r.setSize(w,h,false);const W=G.W=Math.round(w*pr),H=G.H=Math.round(h*pr);
+function resize(){const w=innerWidth,h=innerHeight,q=G.q,pw=[1.75,1.4,1.1,.85,.65][q],pr=Math.min(devicePixelRatio||1,pw>1?PACE.px(pw):pw)*(G.tp=PACE.top);G.r.setPixelRatio(pr);G.r.setSize(w,h,false);const W=G.W=Math.round(w*pr),H=G.H=Math.round(h*pr);
  for(const k of['rt','rf','rr',...'01234'.split('').map(i=>'d'+i),...'0123'.split('').map(i=>'u'+i)])G[k]&&G[k].dispose();const T=(a,b,d,s)=>new THREE.WebGLRenderTarget(Math.max(2,a|0),Math.max(2,b|0),{type:G.type,depthBuffer:!!d,samples:s||0,generateMipmaps:false});
  G.rt=T(W,H,true,q<2?4:q<3?2:0);const s=[2.5,3,4,5,6][q];G.rf=T(W/s,H/s,true);G.nd=5;for(let i=0;i<5;i++){const k=2<<i;G['d'+i]=T(W/k,H/k);if(i<4)G['u'+i]=T(W/k,H/k);}G.rr=T(W/8,H/8);G.lu&&G.lu.uRes.value.set(W,H);G.cam.aspect=w/h;G.pm.uniforms.uPS.value=H*.8;G.fF.uniforms.px.value.set(1/W,1/H);}
 function pass(m,to){G.qm.material=m;G.r.setRenderTarget(to);G.r.render(G.qs,G.qc);}
@@ -531,8 +539,10 @@ function pass(m,to){G.qm.material=m;G.r.setRenderTarget(to);G.r.render(G.qs,G.qc
 const _c=V3(),_mc=new THREE.PerspectiveCamera(),_rm=new THREE.Matrix4().makeScale(1,-1,1);_mc.matrixAutoUpdate=false;_mc.matrixWorldAutoUpdate=false;
 function cull(D){const c=G.cam.position;for(const o of G.level.children){const u=o.userData;o.visible=u.far?D>200:Math.hypot(u.c.x-c.x,u.c.z-c.z)-u.r<(u.k==0?D:u.k==1?D*.72:D*.55);}}
 function draw(){const r=G.r,cam=G.cam;r.info.reset();const ref=G.q<4;G.lu.uRef.value=ref?1:0;
- if(ref){// 젖은 바닥에 비칠 뒤집힌 장면
-  cam.updateMatrixWorld();_mc.matrixWorld.copy(_rm).multiply(cam.matrixWorld);_mc.matrixWorldInverse.copy(_mc.matrixWorld).invert();_mc.projectionMatrix.copy(cam.projectionMatrix);
+ // 시점이 거의 그대로면 바닥 반사는 두 화면에 한 번만 새로 그린다
+ let keep=false;if(ref){cam.updateMatrixWorld();const m=cam.matrixWorld.elements,o=G.rm;keep=!!o&&G.rfT===G.rf&&!G.rk&&m[8]*o[8]+m[9]*o[9]+m[10]*o[10]>.999995&&m[4]*o[4]+m[5]*o[5]+m[6]*o[6]>.999995&&Math.hypot(m[12]-o[12],m[13]-o[13],m[14]-o[14])<.05;G.rk=keep;}
+ if(ref&&!keep){// 젖은 바닥에 비칠 뒤집힌 장면
+  G.rm=cam.matrixWorld.elements.slice();G.rfT=G.rf;_mc.matrixWorld.copy(_rm).multiply(cam.matrixWorld);_mc.matrixWorldInverse.copy(_mc.matrixWorld).invert();_mc.projectionMatrix.copy(cam.projectionMatrix);
   // 거울상은 앞뒷면이 뒤바뀌므로 좌우도 뒤집어 그리고, 읽을 때 되돌린다
   _mc.projectionMatrix.elements[0]*=-1;_mc.projectionMatrixInverse.copy(_mc.projectionMatrix).invert();
   const h=[G.gun,G.knife,G.dec.m,G.ash,G.mist.m,G.pts,...G.tr.map(t=>t.o)].filter(Boolean),v=h.map(o=>o.visible);h.forEach(o=>o.visible=false);cull(G.q<2?62:40);for(const o of G.level.children)if(o.userData.k==2)o.visible=false;U.uClip.value=1;G.lu.uRef.value=0;G.lu.tR.value=G.no;r.setRenderTarget(G.rf);r.render(G.scene,_mc);U.uClip.value=0;G.lu.uRef.value=1;h.forEach((o,i)=>o.visible=v[i]);G.lu.tR.value=G.rf.texture;}
@@ -959,7 +969,7 @@ const _h=hurtZ;P.hits=0;hurtZ=(...a)=>{P.hits=(P.hits||0)+1;return _h(...a);};
 /* ── 반복 ── */
 let p0=0,acc=0,fr=0;function tick(raw){if(mode!='pause'&&mode!='over'){slow+=((mode=='dead'?.45:1)-slow)*Math.min(1,raw*1.2);let d=raw*slow;while(d>1e-5){const q=Math.min(d,1/40);step(q);d-=q;}if(K.fire&&mode=='run')fire();}else U.uT.value+=raw;view(raw);fill();if(mode=='run'||mode=='exit')hud();
  let k=0;for(const z of Z)if(z.st=='go'||z.st=='atk')k=Math.max(k,1-z.D/20);A.amb(mode=='run'||mode=='title');A.music(mode=='run',boss()?1:clamp(k,0,1));if(!DW.nd)draw();}
-function frame(t){if(stop)return;G.busy=mode=='run';requestAnimationFrame(frame);const raw=Math.min(.1,(t-p0)/1000||0);p0=t;if(mode=='pause'||mode=='over'){if((fr=(fr+1)%3))return;}tick(raw);if(!document.hidden&&raw<.1&&mode=='run'){acc+=raw;if(++fr>=70){const a=acc/fr;if(a>.0245&&G.q<4){G.q++;resize();}acc=fr=0;}}}
+function frame(t){if(stop)return;G.busy=mode=='run';requestAnimationFrame(frame);if(!PACE.go(t,mode=='pause'||mode=='over'?10:mode=='title'?30:60))return;const raw=Math.min(.1,(t-p0)/1000||0);p0=t;tick(raw);if(G.tp-PACE.top>.01)resize();if(!document.hidden&&raw<.1&&mode=='run'){acc+=raw;if(++fr>=70){const a=acc/fr/PACE.k;if(a>.0245&&G.q<4){G.q++;resize();}acc=fr=0;}}}
 window.DW={bossIn,killB:bossDie,boss,bset,tick,play,title,plan,halt:()=>stop=true,go:()=>{stop=false;requestAnimationFrame(frame);},P,K,step,zb,get Z(){return Z},set Z(v){Z=v},get mode(){return mode},set mode(m){mode=m},get EV(){return EV},set EV(v){EV=v},fire,grenade,END,OB,boom};
 (async()=>{try{if(!window.THREE)throw new Error('three');const b=$('start');await initEngine($('c'),q=>{b.textContent='불러오는 중 '+Math.min(99,40+q*59|0)+'%';});await initGun();G.prog=()=>{};title();b.disabled=false;b.textContent='시작';requestAnimationFrame(frame);requestAnimationFrame(()=>setTimeout(loadLate,30));}
  catch(e){console.error(e);$('start').textContent='실행 불가';$('keys').textContent=window.THREE?'이 브라우저에서 3D 그래픽을 켤 수 없습니다. 최신 크롬이나 사파리에서 열어 주세요.':'3D 엔진을 불러오지 못했습니다. 인터넷 연결을 확인하고 새로고침해 주세요.';}})();
