@@ -963,7 +963,7 @@ function minimap(){const s=4;mc.globalAlpha=1;mc.drawImage(mmBase,0,0);for(let i
  mc.fillStyle='#7fdcff';for(const m of S.mins)mc.fillRect(m.x*s-3,m.y*s-2,6,4);mc.fillStyle='#8df06a';for(const m of S.gas)if(!m.by)mc.fillRect(m.x*s-4,m.y*s-4,8,8);mc.imageSmoothingEnabled=true;mc.drawImage(fc,0,0,256,256);
  for(const e of S.ents){if(foe(e)&&!vis(ME,e)&&!(e.seen&&!e.d.u)&&window.__auto!==2)continue;mc.fillStyle=foe(e)?'#ff4a35':e.sel?'#fff':'#3fe3c4';const r=e.d.u?(e.d.wk?5:7):e.sz*s;mc.fillRect(e.x*s-r/2,e.y*s-r/2,r,r)}
  const w=E.w/cam.z,h=(E.h-dockH)/cam.z/SE,x=cam.x-w/2,y=(cam.y-E.h/2/cam.z)/SE;mc.strokeStyle='#f6eadb';mc.lineWidth=2.5;mc.strokeRect(x*s,y*s,w*s,h*s);if(ping){ping.t-=.16;mc.strokeStyle='#ff6a4d';mc.lineWidth=4;mc.beginPath();mc.arc(ping.x*s,ping.y*s,8+(ping.t%1)*26,0,7);mc.stroke();if(ping.t<=0)ping=null}}
-let mmd=0;const mmGo=e=>{const r=$('mm').getBoundingClientRect(),x=(e.clientX-r.left)/r.width*64,y=(e.clientY-r.top)/r.height*64;if(e.button===2||(mode&&(mode.t==='move'||mode.t==='amove'))){const u=myU();if(u.length){groupOrder(u,mode?mode.t:'move',clamp(x,1,63),clamp(y,1,63));Snd.play('ok');if(mode)setMode(null)}mmd=0;return}cam.x=x;cam.y=y*SE+dockH/2/cam.z;clampCam()};
+let mmd=0;const mmGo=e=>{const r=$('mm').getBoundingClientRect(),x=(e.clientX-r.left)/r.width*64,y=(e.clientY-r.top)/r.height*64;if(e.button===2||(mode&&(mode.t==='move'||mode.t==='amove'))){const u=myU();if(u.length){issue(['o',mode?mode.t:'move',r2(clamp(x,1,63)),r2(clamp(y,1,63)),ids(u)]);Snd.play('ok');if(mode)setMode(null)}mmd=0;return}cam.x=x;cam.y=y*SE+dockH/2/cam.z;clampCam()};
 $('mm').addEventListener('pointerdown',e=>{mmd=1;try{$('mm').setPointerCapture(e.pointerId)}catch(_){}mmGo(e)});$('mm').addEventListener('pointermove',e=>{if(mmd)mmGo(e)});$('mm').addEventListener('pointerup',()=>mmd=0);$('mm').addEventListener('contextmenu',e=>e.preventDefault());
 boot();
 
@@ -971,7 +971,7 @@ boot();
 'use strict';
 // ───────────── 1:1 대전: 방 번호로 만나 명령만 주고받고, 두 기기가 같은 전투를 똑같이 계산한다 ─────────────
 const Net=(()=>{
-const VER=11,BROKERS=window.SA_BROKERS||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt'],inClaude=()=>!!(window.claude&&window.claude.use);
+const VER=12,BROKERS=window.SA_BROKERS||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt'],inClaude=()=>!!(window.claude&&window.claude.use);
 const hex=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>b.toString(16).padStart(2,'0')).join(''),pid=hex(8),now=()=>performance.now();
 const wait=(p,ms)=>Promise.race([p,new Promise((_,n)=>setTimeout(()=>n(Error('timeout')),ms))]);
 let lib;const loadLib=()=>window.mqtt?Promise.resolve():lib??=new Promise((ok,no)=>{const s=document.createElement('script');s.src=window.SA_LIB||'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js';s.onload=ok;s.onerror=()=>{lib=null;no(Error('lib'))};document.head.append(s)});
